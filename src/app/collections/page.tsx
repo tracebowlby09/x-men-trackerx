@@ -4,9 +4,28 @@ import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { BookOpen, Clock, Plus, Search } from "lucide-react";
-import { COLLECTIONS } from "@/lib/mock-data";
 import { SearchBar } from "@/components/search/search-bar";
 import { cn } from "@/lib/utils";
+
+interface Collection {
+  id: string;
+  name: string;
+  description: string;
+  totalIssues: number;
+  readingTime: string;
+}
+
+const COLLECTIONS: Collection[] = [
+  { id: "every-event", name: "Every Event", description: "All major X-Men crossover events.", totalIssues: 245, readingTime: "120 hours" },
+  { id: "every-crossover", name: "Every Crossover", description: "Crossovers with other Marvel teams.", totalIssues: 180, readingTime: "90 hours" },
+  { id: "every-annual", name: "Every Annual", description: "Annual issues across all X-Men series.", totalIssues: 95, readingTime: "48 hours" },
+  { id: "wolverine-appearances", name: "Every Wolverine Appearance", description: "Every comic featuring Wolverine.", totalIssues: 500, readingTime: "250 hours" },
+  { id: "deadpool-crossovers", name: "Every Deadpool Crossover", description: "Deadpool team-ups and crossovers.", totalIssues: 65, readingTime: "32 hours" },
+  { id: "phoenix-stories", name: "Every Phoenix Story", description: "All stories featuring the Phoenix Force.", totalIssues: 120, readingTime: "60 hours" },
+  { id: "apocalypse-stories", name: "Every Apocalypse Story", description: "All stories featuring Apocalypse.", totalIssues: 85, readingTime: "42 hours" },
+  { id: "magneto-stories", name: "Every Magneto Story", description: "All stories featuring Magneto.", totalIssues: 200, readingTime: "100 hours" },
+  { id: "krakoa-stories", name: "Every Krakoa Story", description: "All stories set during the Krakoan Age.", totalIssues: 350, readingTime: "175 hours" },
+];
 
 export default function CollectionsPage() {
   const [searchQuery, setSearchQuery] = useState("");

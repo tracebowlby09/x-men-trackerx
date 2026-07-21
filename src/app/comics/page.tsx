@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getEras, getEvents, getSeries } from "@/lib/data";
 import ComicsClient from "./comics-client";
 
 export default async function ComicsPage({
@@ -23,7 +24,7 @@ export default async function ComicsPage({
     ];
   }
 
-  const [comics, totalCount] = await Promise.all([
+  const [comics, totalCount, eras, events, series] = await Promise.all([
     prisma.comic.findMany({
       where,
       include: {
@@ -37,7 +38,18 @@ export default async function ComicsPage({
       take: limit,
     }),
     prisma.comic.count({ where }),
+    getEras(),
+    getEvents(),
+    getSeries(),
   ]);
 
-  return <ComicsClient initialComics={comics} totalCount={totalCount} />;
+  return (
+    <ComicsClient
+      initialComics={comics}
+      totalCount={totalCount}
+      eras={eras}
+      events={events}
+      series={series}
+    />
+  );
 }

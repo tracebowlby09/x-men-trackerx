@@ -132,36 +132,36 @@ export function ComicDetail({
             )}
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-              {comic.writer && (
-                <div>
+              {comic.creators.filter(c => c.role === "Writer").map(c => (
+                <div key={c.creatorId}>
                   <h3 className="text-xs uppercase tracking-wider text-neutral-500">Writer</h3>
-                  <p className="text-sm text-white">{comic.writer}</p>
+                  <p className="text-sm text-white">{c.creator.name}</p>
                 </div>
-              )}
-              {comic.artist && (
-                <div>
+              ))}
+              {comic.creators.filter(c => c.role === "Artist").map(c => (
+                <div key={c.creatorId}>
                   <h3 className="text-xs uppercase tracking-wider text-neutral-500">Artist</h3>
-                  <p className="text-sm text-white">{comic.artist}</p>
+                  <p className="text-sm text-white">{c.creator.name}</p>
                 </div>
-              )}
-              {comic.colorist && (
-                <div>
+              ))}
+              {comic.creators.filter(c => c.role === "Colorist").map(c => (
+                <div key={c.creatorId}>
                   <h3 className="text-xs uppercase tracking-wider text-neutral-500">Colorist</h3>
-                  <p className="text-sm text-white">{comic.colorist}</p>
+                  <p className="text-sm text-white">{c.creator.name}</p>
                 </div>
-              )}
-              {comic.letterer && (
-                <div>
+              ))}
+              {comic.creators.filter(c => c.role === "Letterer").map(c => (
+                <div key={c.creatorId}>
                   <h3 className="text-xs uppercase tracking-wider text-neutral-500">Letterer</h3>
-                  <p className="text-sm text-white">{comic.letterer}</p>
+                  <p className="text-sm text-white">{c.creator.name}</p>
                 </div>
-              )}
-              {comic.editor && (
-                <div>
+              ))}
+              {comic.creators.filter(c => c.role === "Editor").map(c => (
+                <div key={c.creatorId}>
                   <h3 className="text-xs uppercase tracking-wider text-neutral-500">Editor</h3>
-                  <p className="text-sm text-white">{comic.editor}</p>
+                  <p className="text-sm text-white">{c.creator.name}</p>
                 </div>
-              )}
+              ))}
             </div>
 
             {comic.characters.length > 0 && (
@@ -198,9 +198,9 @@ export function ComicDetail({
             )}
 
             <div className="flex flex-wrap gap-2">
-              {comic.storyArc && (
+              {comic.storyArcs.length > 0 && comic.storyArcs[0].storyArc && (
                 <span className="rounded-full border border-neutral-800 bg-neutral-900 px-3 py-1 text-sm text-neutral-300">
-                  {comic.storyArc}
+                  {comic.storyArcs[0].storyArc.name}
                 </span>
               )}
               {comic.event && (

@@ -1,55 +1,106 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Search, Filter } from "lucide-react";
 import Link from "next/link";
-import { ERAS } from "@/constants/eras";
-import { EVENTS } from "@/constants/events";
-import { CHARACTERS } from "@/constants/characters";
-import { SERIES } from "@/constants/series";
+import { getEras, getEvents, getCharacters, searchComics, searchCharacters, searchEvents } from "@/lib/data";
+import { cn } from "@/lib/utils";
 
 type SearchTab = "all" | "comics" | "characters" | "events" | "series";
+
+interface Era {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+interface CharacterResult {
+  id: string;
+  name: string;
+  realName: string | null;
+  slug: string;
+  isVillain: boolean;
+  isMutant: boolean;
+}
 
 export default function SearchPage() {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<SearchTab>("all");
   const [selectedEra, setSelectedEra] = useState("");
   const [selectedCharacter, setSelectedCharacter] = useState("");
+  const [eras, setEras] = useState<Era[]>([]);
+  const [characterOptions, setCharacterOptions] = useState<CharacterResult[]>([]);
+  const [results, setResults] = useState<{
+    comics: any[];
+    characters: CharacterResult[];
+    events: any[];
+  }>({ comics: [], characters: [], events: [] });
 
-  const comicsResults = useMemo(() => {
-    if (!query && !selectedEra && !selectedCharacter) return [];
-    const lower = query.toLowerCase();
-    return SERIES.filter((s) =>
-      s.name.toLowerCase().includes(lower)
-    ).slice(0, 5);
+  useEffect(() => {
+    getEras().then(setEras);
+    getCharacters().then(setCharacterOptions);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!query && !selectedEra && !selectedCharacter) {
+      const timer = setTimeout(() => {
+        if (!cancelled) {
+          setResults({ comics: [], characters: [], events: [] });
+        }
+      }, 0);
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
+    }
+
+    Promise.all([
+      searchComics(query),
+      searchCharacters(query),
+      searchEvents(query),
+    ]).then(([comics, chars, events]) => {
+      if (cancelled) return;
+
+      let filteredComics = comics;
+      if (selectedEra) {
+        filteredComics = filteredComics.filter((c: any) => c.eraId === selectedEra);
+      }
+      if (selectedCharacter) {
+        filteredComics = filteredComics.filter((c: any) =>
+          c.characters.some((cc: any) => cc.characterId === selectedCharacter)
+        );
+      }
+
+      let filteredChars = chars;
+      if (selectedCharacter) {
+        filteredChars = filteredChars.filter((c: CharacterResult) => c.id === selectedCharacter);
+      }
+
+      let filteredEvents = events;
+      if (selectedEra) {
+        filteredEvents = filteredEvents.filter((e: any) => e.eraId === selectedEra);
+      }
+
+      setResults({
+        comics: filteredComics.slice(0, 5),
+        characters: filteredChars.slice(0, 8),
+        events: filteredEvents.slice(0, 5),
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [query, selectedEra, selectedCharacter]);
 
-  const charactersResults = useMemo(() => {
-    if (!query && !selectedCharacter) return [];
-    const lower = query.toLowerCase();
-    if (selectedCharacter) {
-      return CHARACTERS.filter((c) => c.id === selectedCharacter);
-    }
-    return CHARACTERS.filter((c) =>
-      c.name.toLowerCase().includes(lower) ||
-      (c.realName && c.realName.toLowerCase().includes(lower))
-    ).slice(0, 8);
-  }, [query, selectedCharacter]);
-
-  const eventsResults = useMemo(() => {
-    if (!query && !selectedEra) return [];
-    const lower = query.toLowerCase();
-    let events: typeof EVENTS[number][] = [...EVENTS];
-    if (selectedEra) {
-      events = events.filter((e) => e.eraId === selectedEra);
-    }
-    return events.filter((e) =>
-      e.name.toLowerCase().includes(lower) ||
-      e.description.toLowerCase().includes(lower)
-    ).slice(0, 5);
-  }, [query, selectedEra]);
+  const comicsResults = results.comics;
+  const charactersResults = results.characters;
+  const eventsResults = results.events;
 
   const hasResults = comicsResults.length > 0 || charactersResults.length > 0 || eventsResults.length > 0;
+  const hasQuery = !!(query || selectedEra || selectedCharacter);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -74,9 +125,10 @@ export default function SearchPage() {
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className={`rounded-md px-3 py-1.5 text-sm font-medium capitalize ${
+                className={cn(
+                  "rounded-md px-3 py-1.5 text-sm font-medium capitalize",
                   tab === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
+                )}
               >
                 {t}
               </button>
@@ -91,7 +143,7 @@ export default function SearchPage() {
               className="rounded-md border border-input bg-background px-3 py-2 text-sm"
             >
               <option value="">All Eras</option>
-              {ERAS.map((era) => (
+              {eras.map((era) => (
                 <option key={era.id} value={era.id}>{era.name}</option>
               ))}
             </select>
@@ -101,7 +153,7 @@ export default function SearchPage() {
               className="rounded-md border border-input bg-background px-3 py-2 text-sm"
             >
               <option value="">All Characters</option>
-              {CHARACTERS.slice(0, 20).map((char) => (
+              {characterOptions.slice(0, 20).map((char) => (
                 <option key={char.id} value={char.id}>{char.name}</option>
               ))}
             </select>
@@ -114,7 +166,7 @@ export default function SearchPage() {
               <div>
                 <h2 className="text-xl font-semibold mb-4">Characters</h2>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {charactersResults.map((character) => (
+                  {charactersResults.map((character: CharacterResult) => (
                     <Link
                       key={character.id}
                       href={`/characters/${character.slug}`}
@@ -139,7 +191,7 @@ export default function SearchPage() {
               <div>
                 <h2 className="text-xl font-semibold mb-4">Events</h2>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {eventsResults.map((event) => (
+                  {eventsResults.map((event: any) => (
                     <Link
                       key={event.id}
                       href={`/events/${event.slug}`}
@@ -157,15 +209,15 @@ export default function SearchPage() {
               <div>
                 <h2 className="text-xl font-semibold mb-4">Series</h2>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {comicsResults.map((series) => (
+                  {comicsResults.map((comic: any) => (
                     <Link
-                      key={series.id}
-                      href={`/series/${series.slug}`}
+                      key={comic.id}
+                      href={`/series/${comic.series.slug}`}
                       className="rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted"
                     >
-                      <h3 className="font-medium">{series.name}</h3>
+                      <h3 className="font-medium">{comic.series.name}</h3>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {series.startYear} - {series.endYear ?? "Present"}
+                        {comic.series.startYear} - {comic.series.endYear ?? "Present"}
                       </p>
                     </Link>
                   ))}
@@ -173,7 +225,7 @@ export default function SearchPage() {
               </div>
             )}
           </div>
-        ) : query ? (
+        ) : hasQuery ? (
           <div className="mt-12 text-center">
             <p className="text-muted-foreground">No results found for &quot;{query}&quot;</p>
             <p className="mt-2 text-sm text-muted-foreground">Try adjusting your search terms or filters</p>

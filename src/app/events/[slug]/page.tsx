@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Metadata } from "next";
 import { CheckCircle2, Circle, AlertTriangle, Star, Calendar } from "lucide-react";
-import { getEventBySlug, getComicsByEvent } from "@/lib/mock-data";
+import { getEventBySlug, getComicsByEvent } from "@/lib/data";
 import { Navigation } from "@/components/layout/navigation";
 import { ComicGrid } from "@/components/comics/comic-grid";
 import { ReadingProgress } from "@/components/comics/reading-progress";
@@ -12,7 +12,7 @@ interface PageProps {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const event = getEventBySlug(params.slug);
+  const event = await getEventBySlug(params.slug);
   if (!event) return { title: "Event Not Found | X-Men Reading Order" };
   return {
     title: `${event.name} | X-Men Reading Order`,
@@ -20,17 +20,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default function EventDetailPage({ params }: PageProps) {
-  const event = getEventBySlug(params.slug);
+export default async function EventDetailPage({ params }: PageProps) {
+  const event = await getEventBySlug(params.slug);
   if (!event) notFound();
 
-  const comics = getComicsByEvent(params.slug);
+  const comics = await getComicsByEvent(params.slug);
   const mainIssues = comics.filter(c => c.isRequired);
   const tieInIssues = comics.filter(c => !c.isRequired && c.readingOrderPosition < mainIssues.length + 3);
   const optionalIssues = comics.filter(c => !c.isRequired && !tieInIssues.includes(c));
   const aftermath = comics.filter(c => c.readingOrderPosition > mainIssues.length + tieInIssues.length);
 
-  const requiredReadCount = mainIssues.filter(c => c.readingProgress?.status === "completed").length;
+  const requiredReadCount = mainIssues.filter(c => c.readingProgress && c.readingProgress.some(p => p.status === "completed")).length;
   const progressPercentage = mainIssues.length > 0 ? Math.round((requiredReadCount / mainIssues.length) * 100) : 0;
 
   const majorCharacters = [
@@ -107,7 +107,7 @@ export default function EventDetailPage({ params }: PageProps) {
                         <p className="truncate text-sm text-white">{comic.series.name} #{comic.issueNumber}</p>
                         <p className="truncate text-xs text-neutral-400">{comic.title}</p>
                       </div>
-                      {comic.readingProgress?.status === "completed" && (
+                      {comic.readingProgress && comic.readingProgress.some(p => p.status === "completed") && (
                         <CheckCircle2 className="h-4 w-4 shrink-0 text-green-400" />
                       )}
                     </Link>

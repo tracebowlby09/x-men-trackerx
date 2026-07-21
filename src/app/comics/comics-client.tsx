@@ -2,9 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { Grid, List, Search, SlidersHorizontal } from "lucide-react";
-import { ERAS } from "@/constants/eras";
-import { EVENTS } from "@/constants/events";
-import { SERIES } from "@/constants/series";
+import { Era, Event, Series } from "@/types";
 
 interface ComicsPageProps {
   initialComics: {
@@ -22,12 +20,15 @@ interface ComicsPageProps {
     eventId?: string | null;
   }[];
   totalCount: number;
+  eras: Era[];
+  events: Event[];
+  series: Series[];
 }
 
 type ViewMode = "grid" | "list";
 type SortOption = "readingOrder" | "alphabetical" | "recent";
 
-export default function ComicsPage({ initialComics, totalCount }: ComicsPageProps) {
+export default function ComicsPage({ initialComics, totalCount, eras, events, series }: ComicsPageProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [sortBy, setSortBy] = useState<SortOption>("readingOrder");
   const [search, setSearch] = useState("");
@@ -138,7 +139,7 @@ export default function ComicsPage({ initialComics, totalCount }: ComicsPageProp
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             >
               <option value="">All Eras</option>
-              {ERAS.map((era) => (
+              {eras.map((era) => (
                 <option key={era.id} value={era.id}>{era.name}</option>
               ))}
             </select>
@@ -151,8 +152,8 @@ export default function ComicsPage({ initialComics, totalCount }: ComicsPageProp
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             >
               <option value="">All Series</option>
-              {SERIES.map((series) => (
-                <option key={series.id} value={series.id}>{series.name}</option>
+              {series.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
               ))}
             </select>
           </div>
@@ -164,7 +165,7 @@ export default function ComicsPage({ initialComics, totalCount }: ComicsPageProp
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             >
               <option value="">All Events</option>
-              {EVENTS.map((event) => (
+              {events.map((event) => (
                 <option key={event.id} value={event.id}>{event.name}</option>
               ))}
             </select>

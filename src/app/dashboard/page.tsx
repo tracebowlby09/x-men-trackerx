@@ -34,7 +34,15 @@ export default async function DashboardPage() {
       }),
       prisma.userReadingProgress.findMany({
         where: { userId, status: "completed" },
-        include: { comic: true },
+        include: {
+          comic: {
+            include: {
+              series: true,
+              era: true,
+              event: true,
+            },
+          },
+        },
         orderBy: { completedAt: "desc" },
         take: 5,
       }),
@@ -47,7 +55,10 @@ export default async function DashboardPage() {
             },
           },
         },
-        include: { era: true },
+        include: {
+          series: true,
+          era: true,
+        },
         orderBy: { readingOrderPosition: "asc" },
       }),
       prisma.userAchievement.findMany({
@@ -79,6 +90,27 @@ export default async function DashboardPage() {
     completed: era.comics.filter((c) => c.readingProgress.length > 0).length,
   }));
 
+  const recentlyCompletedFormatted = recentlyCompleted
+    .filter(item => item.completedAt !== null)
+    .map((item) => ({
+      comic: {
+        title: item.comic.title,
+        series: { name: item.comic.series.name },
+        issueNumber: item.comic.issueNumber,
+        coverImage: item.comic.coverImage,
+      },
+      completedAt: item.completedAt!,
+    }));
+
+  const nextRecommendedFormatted = nextRecommended
+    ? {
+        title: nextRecommended.title,
+        series: { name: nextRecommended.series.name },
+        issueNumber: nextRecommended.issueNumber,
+        coverImage: nextRecommended.coverImage,
+      }
+    : null;
+
   return (
     <DashboardClient
       stats={{
@@ -88,8 +120,8 @@ export default async function DashboardPage() {
         readingStreak: 0,
         hoursSpentReading: Math.round(readingProgress.reduce((acc: number, p: { comic: { estimatedReadingTime: number | null } }) => acc + (p.comic.estimatedReadingTime ?? 0), 0) / 60),
         favoritesCount: favorites,
-        recentlyCompleted,
-        nextRecommended,
+        recentlyCompleted: recentlyCompletedFormatted,
+        nextRecommended: nextRecommendedFormatted,
         eraStats,
         achievements,
       }}

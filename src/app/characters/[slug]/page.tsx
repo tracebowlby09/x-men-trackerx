@@ -3,8 +3,7 @@ import Link from "next/link";
 import { Metadata } from "next";
 import { Calendar, Zap, Shield, Swords, Users, BookOpen, TrendingUp } from "lucide-react";
 import Image from "next/image";
-import { getCharacterBySlug, getComicsByCharacter } from "@/lib/mock-data";
-import { MOCK_CHARACTERS } from "@/lib/mock-data";
+import { getCharacterBySlug, getComicsByCharacter, getCharacters } from "@/lib/data";
 import { Navigation } from "@/components/layout/navigation";
 import { ComicGrid } from "@/components/comics/comic-grid";
 import { ReadingProgress } from "@/components/comics/reading-progress";
@@ -14,7 +13,7 @@ interface PageProps {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const character = getCharacterBySlug(params.slug);
+  const character = await getCharacterBySlug(params.slug);
   if (!character) return { title: "Character Not Found | X-Men Reading Order" };
   return {
     title: `${character.name} | X-Men Reading Order`,
@@ -22,23 +21,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default function CharacterDetailPage({ params }: PageProps) {
-  const character = getCharacterBySlug(params.slug);
+export default async function CharacterDetailPage({ params }: PageProps) {
+  const character = await getCharacterBySlug(params.slug);
   if (!character) notFound();
 
-  const appearances = getComicsByCharacter(params.slug);
+  const appearances = await getComicsByCharacter(params.slug);
   const sortedAppearances = [...appearances].sort((a, b) => a.releaseDate.getTime() - b.releaseDate.getTime());
   const firstAppearance = sortedAppearances[0];
   const latestAppearance = sortedAppearances[sortedAppearances.length - 1];
 
-  const completedAppearances = appearances.filter(c => c.readingProgress?.status === "completed").length;
+  const completedAppearances = appearances.filter(c => c.readingProgress && c.readingProgress.some(p => p.status === "completed")).length;
   const progressPercentage = appearances.length > 0 ? Math.round((completedAppearances / appearances.length) * 100) : 0;
 
   const allies = character.allies?.split(",").map(a => a.trim()) || [];
   const enemies = character.enemies?.split(",").map(e => e.trim()) || [];
   const powers = character.powers?.split(",").map(p => p.trim()) || [];
 
-  const relatedCharacters = MOCK_CHARACTERS.filter(c => c.slug !== params.slug).slice(0, 6);
+  const characters = await getCharacters();
+  const relatedCharacters = characters.filter(c => c.slug !== params.slug).slice(0, 6);
 
   return (
     <div className="min-h-screen bg-neutral-950">

@@ -39,8 +39,9 @@ model Event {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  era    Era       @relation(fields: [eraId], references: [id], onDelete: Cascade)
-  comics Comic[]
+  era      Era        @relation(fields: [eraId], references: [id], onDelete: Cascade)
+  comics   Comic[]
+  storyArcs StoryArc[] @relation("EventStoryArcs")
 
   @@index([eraId])
 }
@@ -58,6 +59,8 @@ model Series {
   sortOrder     Int      @default(0)
   isCanon       Boolean  @default(true)
   isOngoing     Boolean  @default(false)
+  publisher     String?  @default("Marvel Comics")
+  universe      String?  @default("Earth-616")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -65,7 +68,7 @@ model Series {
 }
 
 model Character {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   name          String
   slug          String   @unique
   realName      String?
@@ -116,6 +119,35 @@ model TeamMember {
   @@index([characterId])
 }
 
+model StoryArc {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  eventId     String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  event       Event?     @relation("EventStoryArcs", fields: [eventId], references: [id], onDelete: SetNull)
+  comics      ComicStoryArc[]
+
+  @@index([eventId])
+}
+
+model Creator {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  role        String
+  imageUrl    String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  comics ComicCreator[]
+}
+
 model Comic {
   id                     String   @id @default(cuid())
   seriesId               String
@@ -127,15 +159,6 @@ model Comic {
   pageCount              Int?
   estimatedReadingTime   Int?
   marvelUnlimitedUrl     String?
-  writer                 String?
-  artist                 String?
-  colorist               String?
-  letterer               String?
-  editor                 String?
-  storyArc               String?
-  eventId                String?
-  eraId                  String
-  readingOrderPosition   Int
   isRequired             Boolean  @default(true)
   isCanon                Boolean  @default(true)
   isAlternateUniverse    Boolean  @default(false)
@@ -151,7 +174,17 @@ model Comic {
   era          Era                 @relation(fields: [eraId], references: [id], onDelete: Cascade)
   characters   ComicCharacter[]
   teams        ComicTeam[]
+  storyArcs    ComicStoryArc[]
+  creators     ComicCreator[]
   readingProgress UserReadingProgress[]
+  favorites       UserFavorite[]
+  userNotes       UserNote[]
+  userRatings     UserRating[]
+  readingListItems ReadingListItem[]
+
+  eventId      String?
+  eraId        String
+  readingOrderPosition Int @default(0)
 
   @@unique([seriesId, issueNumber])
   @@index([seriesId])
@@ -188,14 +221,43 @@ model ComicTeam {
   @@index([teamId])
 }
 
+model ComicStoryArc {
+  id          String    @id @default(cuid())
+  comicId     String
+  storyArcId  String
+  createdAt   DateTime  @default(now())
+
+  comic     Comic     @relation(fields: [comicId], references: [id], onDelete: Cascade)
+  storyArc StoryArc  @relation(fields: [storyArcId], references: [id], onDelete: Cascade)
+
+  @@unique([comicId, storyArcId])
+  @@index([comicId])
+  @@index([storyArcId])
+}
+
+model ComicCreator {
+  id          String    @id @default(cuid())
+  comicId     String
+  creatorId   String
+  role        String
+  createdAt   DateTime  @default(now())
+
+  comic   Comic   @relation(fields: [comicId], references: [id], onDelete: Cascade)
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@unique([comicId, creatorId, role])
+  @@index([comicId])
+  @@index([creatorId])
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String?
-  email         String    @unique
+  email         String   @unique
   emailVerified DateTime?
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   accounts      Account[]
   sessions      Session[]
@@ -325,11 +387,11 @@ model ReadingList {
 }
 
 model ReadingListItem {
-  id          String   @id @default(cuid())
+  id           String   @id @default(cuid())
   readingListId String
-  comicId     String
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
+  comicId      String
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
 
   readingList ReadingList @relation(fields: [readingListId], references: [id], onDelete: Cascade)
   comic       Comic       @relation(fields: [comicId], references: [id], onDelete: Cascade)

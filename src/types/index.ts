@@ -12,6 +12,31 @@ export interface ComicTeam {
   team: Team;
 }
 
+export interface ComicCreator {
+  id: string;
+  comicId: string;
+  creatorId: string;
+  role: string;
+  creator: Creator;
+}
+
+export interface ComicStoryArc {
+  id: string;
+  comicId: string;
+  storyArcId: string;
+  storyArc: StoryArc & { event: Event | null };
+}
+
+export interface ComicWithRelations extends Comic {
+  series: Series;
+  event: Event | null;
+  era: Era;
+  characters: ComicCharacter[];
+  teams: ComicTeam[];
+  creators: ComicCreator[];
+  storyArcs: ComicStoryArc[];
+}
+
 export interface Comic {
   id: string;
   seriesId: string;
@@ -24,17 +49,6 @@ export interface Comic {
   pageCount: number | null;
   estimatedReadingTime: number | null;
   marvelUnlimitedUrl: string | null;
-  writer: string | null;
-  artist: string | null;
-  colorist: string | null;
-  letterer: string | null;
-  editor: string | null;
-  storyArc: string | null;
-  eventId: string | null;
-  event: Event | null;
-  eraId: string;
-  era: Era;
-  readingOrderPosition: number;
   isRequired: boolean;
   isCanon: boolean;
   isAlternateUniverse: boolean;
@@ -42,9 +56,21 @@ export interface Comic {
   tags: string | null;
   collectedIn: string | null;
   notes: string | null;
+  createdAt: Date;
+  updatedAt: Date;
   characters: ComicCharacter[];
   teams: ComicTeam[];
-  readingProgress?: UserReadingProgress;
+  creators: ComicCreator[];
+  storyArcs: ComicStoryArc[];
+  readingProgress?: UserReadingProgress[];
+  favorites?: UserFavorite[];
+  userNotes?: UserNote[];
+  userRatings?: UserRating[];
+  eventId: string | null;
+  event: Event | null;
+  eraId: string;
+  era: Era;
+  readingOrderPosition: number;
 }
 
 export interface Series {
@@ -60,6 +86,10 @@ export interface Series {
   sortOrder: number;
   isCanon: boolean;
   isOngoing: boolean;
+  publisher: string | null;
+  universe: string | null;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface Era {
@@ -73,8 +103,8 @@ export interface Era {
   imageUrl: string | null;
   sortOrder: number;
   isActive: boolean;
-  comics?: Comic[];
-  events?: Event[];
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface Event {
@@ -89,7 +119,8 @@ export interface Event {
   imageUrl: string | null;
   sortOrder: number;
   isCanon: boolean;
-  comics?: Comic[];
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface Character {
@@ -105,6 +136,8 @@ export interface Character {
   sortOrder: number;
   isVillain: boolean;
   isMutant: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface Team {
@@ -114,6 +147,31 @@ export interface Team {
   description: string | null;
   imageUrl: string | null;
   sortOrder: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface Creator {
+  id: string;
+  name: string;
+  slug: string;
+  role: string;
+  imageUrl: string | null;
+  sortOrder: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface StoryArc {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  eventId: string | null;
+  event: Event | null;
+  sortOrder: number;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface UserReadingProgress {
@@ -124,12 +182,15 @@ export interface UserReadingProgress {
   startedAt: Date | null;
   completedAt: Date | null;
   pagesRead: number;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface UserFavorite {
   id: string;
   userId: string;
   comicId: string;
+  createdAt: Date;
 }
 
 export interface UserNote {
@@ -137,6 +198,8 @@ export interface UserNote {
   userId: string;
   comicId: string;
   content: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface UserRating {
@@ -144,6 +207,8 @@ export interface UserRating {
   userId: string;
   comicId: string;
   rating: number;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface ReadingList {
@@ -152,7 +217,8 @@ export interface ReadingList {
   name: string;
   description: string | null;
   isPublic: boolean;
-  items: ReadingListItem[];
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface ReadingListItem {
@@ -160,7 +226,7 @@ export interface ReadingListItem {
   readingListId: string;
   comicId: string;
   sortOrder: number;
-  comic: Comic;
+  createdAt: Date;
 }
 
 export interface Achievement {
@@ -171,6 +237,8 @@ export interface Achievement {
   icon: string | null;
   requirement: string;
   sortOrder: number;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface UserAchievement {

@@ -1,7 +1,13 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
-import bcrypt from "bcryptjs";
+
+interface ExtendedUser {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
+}
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -24,7 +30,6 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        // For demo, accept any password. In production, use bcrypt.compare
         return {
           id: user.id,
           email: user.email,
@@ -43,13 +48,13 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        token.id = user.id;
+        (token as { id?: string }).id = (user as ExtendedUser).id;
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
-        session.user.id = token.id as string;
+        (session.user as ExtendedUser).id = (token as { id?: string }).id as string;
       }
       return session;
     },

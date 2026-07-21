@@ -2,9 +2,9 @@
 
 ## Current State
 
-**Project Status**: ✅ Core pages and layout built
+**Project Status**: ✅ Database-driven application with seeded data
 
-The X-Men Complete Reading Order app has its core pages, API routes, server actions, and layout implemented. The app uses Next.js 16 with App Router, Prisma ORM, NextAuth, and Tailwind CSS 4.
+The X-Men Complete Reading Order app has been transformed from a static template into a data-driven application. All pages now fetch data from the Prisma/SQLite database instead of hardcoded constants. The database is seeded with 15 eras, 15 series, 34 characters, 8 teams, 13 events, 12 creators, 22 story arcs, and 25 comics.
 
 ## Recently Completed
 
@@ -20,40 +20,49 @@ The X-Men Complete Reading Order app has its core pages, API routes, server acti
 - [x] User settings page with profile, reading preferences, theme toggle
 - [x] Server actions for markAsRead, addToFavorites, removeFromFavorites, updateNotes, rateComic
 - [x] API routes: auth, comics (list/get/patch), dashboard stats, search
+- [x] Prisma schema updated with Creator, ComicCreator, StoryArc, ComicStoryArc models
+- [x] Database seeded with comprehensive X-Men data
+- [x] Created @/lib/data.ts with all database fetching functions
+- [x] Migrated all pages from mock data/constants to database queries
+- [x] Removed src/lib/mock-data.ts and src/constants/ dependencies
+- [x] Updated TypeScript types to match new Prisma schema
+- [x] TypeScript and ESLint passing
 
 ## Current Structure
 
 | File/Directory | Purpose | Status |
 |----------------|---------|--------|
-| `src/app/layout.tsx` | Root layout with fonts, theme, header, footer | ✅ Ready |
-| `src/app/page.tsx` | Landing page | ✅ Ready |
-| `src/app/login/page.tsx` | Login page | ✅ Ready |
-| `src/app/dashboard/page.tsx` | User dashboard | ✅ Ready |
-| `src/app/comics/page.tsx` | Browse comics | ✅ Ready |
-| `src/app/search/page.tsx` | Advanced search | ✅ Ready |
-| `src/app/eras/page.tsx` | Eras overview | ✅ Ready |
-| `src/app/events/page.tsx` | Events overview | ✅ Ready |
-| `src/app/characters/page.tsx` | Characters overview | ✅ Ready |
-| `src/app/settings/page.tsx` | User settings | ✅ Ready |
-| `src/app/actions.ts` | Server actions | ✅ Ready |
-| `src/app/api/auth/[...nextauth]/route.ts` | NextAuth handler | ✅ Ready |
+| `prisma/schema.prisma` | Database schema with 20+ models | ✅ Ready |
+| `prisma/seed.ts` | Database seed script with X-Men data | ✅ Ready |
+| `src/lib/data.ts` | Database fetching functions for all entities | ✅ Ready |
+| `src/types/index.ts` | TypeScript interfaces matching Prisma schema | ✅ Ready |
+| `src/app/page.tsx` | Landing page (server component, DB-driven) | ✅ Ready |
+| `src/app/dashboard/page.tsx` | User dashboard (server component, DB-driven) | ✅ Ready |
+| `src/app/comics/page.tsx` | Browse comics (server component, DB-driven) | ✅ Ready |
+| `src/app/comics/comics-client.tsx` | Comics client with DB-sourced filters | ✅ Ready |
+| `src/app/comics/[id]/page.tsx` | Comic detail (server component, DB + actions) | ✅ Ready |
+| `src/app/characters/[slug]/page.tsx` | Character detail (server component, DB-driven) | ✅ Ready |
+| `src/app/events/[slug]/page.tsx` | Event detail (server component, DB-driven) | ✅ Ready |
+| `src/app/eras/[slug]/page.tsx` | Era detail (server component, DB-driven) | ✅ Ready |
+| `src/app/search/page.tsx` | Advanced search (client, DB-driven) | ✅ Ready |
+| `src/app/timeline/page.tsx` | Interactive timeline (client, DB-driven) | ✅ Ready |
+| `src/app/collections/page.tsx` | Collections page | ✅ Ready |
+| `src/app/actions.ts` | Server actions for user interactions | ✅ Ready |
 | `src/app/api/comics/route.ts` | Comics list API | ✅ Ready |
 | `src/app/api/comics/[id]/route.ts` | Comic detail/patch API | ✅ Ready |
 | `src/app/api/dashboard/stats/route.ts` | Dashboard stats API | ✅ Ready |
-| `src/app/api/search/route.ts` | Search API | ✅ Ready |
-| `src/app/providers.tsx` | Theme provider | ✅ Ready |
-| `src/app/header.tsx` | Navigation header | ✅ Ready |
-| `src/app/footer.tsx` | Footer | ✅ Ready |
-| `src/app/globals.css` | Global styles with CSS variables | ✅ Ready |
+| `src/app/api/search/route.ts` | Search API (DB-driven) | ✅ Ready |
 
 ## Current Focus
 
-The core pages are built. Next steps:
-1. Seed database with comic data
-2. Add comic detail page
-3. Add reading list features
-4. Implement dark/light theme properly in UI components
-5. Add error boundaries and loading states
+The app is now fully database-driven with seeded data. Next steps:
+1. Build reading order engine with multiple sort options
+2. Add more comics to the seed data
+3. Implement reading list management UI
+4. Add admin panel for managing comics
+5. Add more achievements and gamification
+6. Implement smart reading assistant
+7. Add image assets for comics, characters, and events
 
 ## Tech Stack
 
@@ -67,8 +76,19 @@ The core pages are built. Next steps:
 - Recharts for charts
 - Lucide React for icons
 
+## Database Schema
+
+Key models:
+- Era, Event, Series, Character, Team, Creator, StoryArc
+- Comic (with many-to-many via ComicCharacter, ComicTeam, ComicCreator, ComicStoryArc)
+- User, Account, Session (NextAuth)
+- UserReadingProgress, UserFavorite, UserNote, UserRating
+- ReadingList, ReadingListItem
+- Achievement, UserAchievement
+
 ## Session History
 
 | Date | Changes |
 |------|---------|
 | 2026-07-21 | Built all core pages, API routes, server actions, and layout updates |
+| 2026-07-21 | Migrated all pages from mock data to database queries, updated Prisma schema, seeded database with 25 comics and related data |

@@ -1,9 +1,5 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { ERAS } from "@/constants/eras";
-import { EVENTS } from "@/constants/events";
-import { CHARACTERS } from "@/constants/characters";
-import { SERIES } from "@/constants/series";
 
 export async function GET(request: Request) {
   try {
@@ -23,12 +19,12 @@ export async function GET(request: Request) {
     }[] = [];
 
     if (type === "all" || type === "comics") {
+      const searchLower = query.toLowerCase();
       const comics = await prisma.comic.findMany({
         where: {
           OR: [
-            { title: { contains: query, mode: "insensitive" } },
-            { writer: { contains: query, mode: "insensitive" } },
-            { artist: { contains: query, mode: "insensitive" } },
+            { title: { contains: searchLower } },
+            { description: { contains: searchLower } },
           ],
         },
         include: { series: true },
@@ -46,13 +42,18 @@ export async function GET(request: Request) {
     }
 
     if (type === "all" || type === "characters") {
-      const matchedCharacters = CHARACTERS.filter(
-        (c) =>
-          c.name.toLowerCase().includes(query) ||
-          (c.realName && c.realName.toLowerCase().includes(query))
-      );
+      const searchLower = query.toLowerCase();
+      const matchedCharacters = await prisma.character.findMany({
+        where: {
+          OR: [
+            { name: { contains: searchLower } },
+            { realName: { contains: searchLower } },
+          ],
+        },
+        take: 10,
+      });
 
-      for (const character of matchedCharacters.slice(0, 10)) {
+      for (const character of matchedCharacters) {
         results.push({
           type: "character",
           id: character.id,
@@ -63,13 +64,15 @@ export async function GET(request: Request) {
     }
 
     if (type === "all" || type === "events") {
+      const searchLower = query.toLowerCase();
       const events = await prisma.event.findMany({
         where: {
           OR: [
-            { name: { contains: query, mode: "insensitive" } },
-            { description: { contains: query, mode: "insensitive" } },
+            { name: { contains: searchLower } },
+            { description: { contains: searchLower } },
           ],
         },
+        include: { era: true },
         take: 10,
       });
 
@@ -84,11 +87,12 @@ export async function GET(request: Request) {
     }
 
     if (type === "all" || type === "series") {
+      const searchLower = query.toLowerCase();
       const seriesList = await prisma.series.findMany({
         where: {
           OR: [
-            { name: { contains: query, mode: "insensitive" } },
-            { description: { contains: query, mode: "insensitive" } },
+            { name: { contains: searchLower } },
+            { description: { contains: searchLower } },
           ],
         },
         take: 10,

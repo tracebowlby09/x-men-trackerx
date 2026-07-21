@@ -2,8 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Metadata } from "next";
 import { Calendar, BookOpen, GitBranch, TrendingUp } from "lucide-react";
-import { getEraBySlug, getComicsByEra } from "@/lib/mock-data";
-import { ERAS, EVENTS } from "@/constants";
+import { getEraBySlug, getComicsByEra, getEvents, getEras } from "@/lib/data";
 import { ComicGrid } from "@/components/comics/comic-grid";
 import { Navigation } from "@/components/layout/navigation";
 import { ProgressChart } from "@/components/dashboard/progress-chart";
@@ -14,7 +13,7 @@ interface PageProps {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const era = getEraBySlug(params.slug);
+  const era = await getEraBySlug(params.slug);
   if (!era) return { title: "Era Not Found | X-Men Reading Order" };
   return {
     title: `${era.name} | X-Men Reading Order`,
@@ -22,13 +21,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default function EraDetailPage({ params }: PageProps) {
-  const era = getEraBySlug(params.slug);
+export default async function EraDetailPage({ params }: PageProps) {
+  const era = await getEraBySlug(params.slug);
   if (!era) notFound();
 
-  const comics = getComicsByEra(params.slug);
-  const eraEvents = EVENTS.filter(e => e.eraId === params.slug);
-  const progressData = ERAS.map(e => ({
+  const comics = await getComicsByEra(params.slug);
+  const allEvents = await getEvents();
+  const eraEvents = allEvents.filter(e => e.eraId === params.slug);
+  const allEras = await getEras();
+  const progressData = allEras.map(e => ({
     name: e.name,
     completed: e.slug === params.slug ? Math.floor(comics.length * 0.6) : 0,
     total: comics.length,

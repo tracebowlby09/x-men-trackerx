@@ -4,7 +4,7 @@ import { useRef, useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
-import { ERAS, EVENTS } from "@/constants";
+import { getEras, getEvents } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 interface TimelineNode {
@@ -17,31 +17,6 @@ interface TimelineNode {
   color: string;
 }
 
-const timelineNodes: TimelineNode[] = [
-  ...ERAS.map(era => ({
-    id: `era-${era.slug}`,
-    name: era.name,
-    year: era.startYear,
-    type: "era" as const,
-    slug: era.slug,
-    description: era.description,
-    color: era.color,
-  })),
-  ...EVENTS.map((evt: any) => {
-    const era = ERAS.find((e: any) => e.slug === evt.eraId);
-    const eventYear = typeof evt.startDate === "string" ? parseInt(evt.startDate.split("-")[0]) : (evt.startDate as Date | null)?.getFullYear() || 2000;
-    return {
-      id: `event-${evt.slug}`,
-      name: evt.name,
-      year: eventYear,
-      type: "event" as const,
-      slug: evt.slug,
-      description: evt.description,
-      color: era?.color || "#888888",
-    };
-  }),
-].sort((a, b) => a.year - b.year);
-
 export default function TimelinePage() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -49,11 +24,47 @@ export default function TimelinePage() {
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, translateX: 0 });
   const [selectedNode, setSelectedNode] = useState<TimelineNode | null>(null);
+  const [timelineNodes, setTimelineNodes] = useState<TimelineNode[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([getEras(), getEvents()]).then(([eras, events]) => {
+      const nodes: TimelineNode[] = [
+        ...eras.map((era) => ({
+          id: `era-${era.slug}`,
+          name: era.name,
+          year: era.startYear,
+          type: "era" as const,
+          slug: era.slug,
+          description: era.description,
+          color: era.color,
+        })),
+        ...events.map((evt: any) => {
+          const era = eras.find((e: any) => e.slug === evt.eraId);
+          const eventYear =
+            typeof evt.startDate === "string"
+              ? parseInt(evt.startDate.split("-")[0])
+              : (evt.startDate as Date | null)?.getFullYear() || 2000;
+          return {
+            id: `event-${evt.slug}`,
+            name: evt.name,
+            year: eventYear,
+            type: "event" as const,
+            slug: evt.slug,
+            description: evt.description,
+            color: era?.color || "#888888",
+          };
+        }),
+      ].sort((a, b) => a.year - b.year);
+      setTimelineNodes(nodes);
+      setLoading(false);
+    });
+  }, []);
 
   const handleWheel = useCallback((e: React.WheelEvent) => {
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
-      setScale(prev => Math.min(Math.max(prev - e.deltaY * 0.001, 0.5), 3));
+      setScale((prev) => Math.min(Math.max(prev - e.deltaY * 0.001, 0.5), 3));
     }
   }, []);
 
@@ -73,8 +84,8 @@ export default function TimelinePage() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") setTranslateX(prev => prev + 100);
-      if (e.key === "ArrowRight") setTranslateX(prev => prev - 100);
+      if (e.key === "ArrowLeft") setTranslateX((prev) => prev + 100);
+      if (e.key === "ArrowRight") setTranslateX((prev) => prev - 100);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -94,14 +105,14 @@ export default function TimelinePage() {
           <p className="mt-1 text-neutral-400">Explore X-Men history from the Silver Age to today</p>
           <div className="mt-4 flex items-center gap-2">
             <button
-              onClick={() => setScale(s => Math.max(s - 0.2, 0.5))}
+              onClick={() => setScale((s) => Math.max(s - 0.2, 0.5))}
               className="rounded-lg border border-neutral-800 bg-neutral-900 p-2 text-neutral-400 hover:text-white"
             >
               <ZoomOut className="h-5 w-5" />
             </button>
             <span className="text-sm text-neutral-400">{Math.round(scale * 100)}%</span>
             <button
-              onClick={() => setScale(s => Math.min(s + 0.2, 3))}
+              onClick={() => setScale((s) => Math.min(s + 0.2, 3))}
               className="rounded-lg border border-neutral-800 bg-neutral-900 p-2 text-neutral-400 hover:text-white"
             >
               <ZoomIn className="h-5 w-5" />
@@ -157,8 +168,8 @@ export default function TimelinePage() {
 
             {timelineNodes.map((node, index) => {
               const x = (node.year - startYear) * yearWidth;
-              const eraNodes = timelineNodes.filter(n => n.type === "era");
-              const eraIndex = eraNodes.findIndex(n => n.id === node.id);
+              const eraNodes = timelineNodes.filter((n) => n.type === "era");
+              const eraIndex = eraNodes.findIndex((n) => n.id === node.id);
               const isEra = node.type === "era";
               const y = isEra ? 80 : 150 + (index % 3) * 120;
 
@@ -200,10 +211,12 @@ export default function TimelinePage() {
                         setSelectedNode(node);
                       }}
                     >
-                      <p className={cn(
-                        "truncate text-xs font-medium",
-                        isEra ? "text-blue-300" : "text-red-300"
-                      )}>
+                      <p
+                        className={cn(
+                          "truncate text-xs font-medium",
+                          isEra ? "text-blue-300" : "text-red-300"
+                        )}
+                      >
                         {node.name}
                       </p>
                       <p className="text-xs text-neutral-500">{node.year}</p>
@@ -228,7 +241,10 @@ export default function TimelinePage() {
                 <h3 className="font-semibold text-white">{selectedNode.name}</h3>
                 <p className="mt-1 text-sm text-neutral-400">{selectedNode.description}</p>
                 <div className="mt-2 flex items-center gap-2 text-sm text-neutral-500">
-                  <span className="rounded-full px-2 py-0.5 text-xs" style={{ backgroundColor: selectedNode.color + "33", color: selectedNode.color }}>
+                  <span
+                    className="rounded-full px-2 py-0.5 text-xs"
+                    style={{ backgroundColor: selectedNode.color + "33", color: selectedNode.color }}
+                  >
                     {selectedNode.type}
                   </span>
                   <span>{selectedNode.year}</span>
