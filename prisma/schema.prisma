@@ -1,0 +1,368 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Era {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String
+  startYear   Int
+  endYear     Int?
+  color       String
+  imageUrl    String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  events   Event[]
+  comics   Comic[]
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String
+  startDate   DateTime?
+  endDate     DateTime?
+  eraId       String
+  imageUrl    String?
+  sortOrder   Int      @default(0)
+  isCanon     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  era    Era       @relation(fields: [eraId], references: [id], onDelete: Cascade)
+  comics Comic[]
+
+  @@index([eraId])
+}
+
+model Series {
+  id            String   @id @default(cuid())
+  name          String
+  slug          String   @unique
+  startYear     Int
+  endYear       Int?
+  totalIssues   Int?
+  description   String?
+  marvelUrl     String?
+  imageUrl      String?
+  sortOrder     Int      @default(0)
+  isCanon       Boolean  @default(true)
+  isOngoing     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  comics Comic[]
+}
+
+model Character {
+  id            String   @id @default(cuid())
+  name          String
+  slug          String   @unique
+  realName      String?
+  description   String?
+  powers        String?
+  enemies       String?
+  allies        String?
+  imageUrl      String?
+  sortOrder     Int      @default(0)
+  isVillain     Boolean  @default(false)
+  isMutant      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  comicAppearances ComicCharacter[]
+  teams            TeamMember[]
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  imageUrl    String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  comicAppearances ComicTeam[]
+  members          TeamMember[]
+}
+
+model TeamMember {
+  id          String    @id @default(cuid())
+  teamId      String
+  characterId String
+  joinedAt    DateTime?
+  leftAt      DateTime?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  team      Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, characterId])
+  @@index([teamId])
+  @@index([characterId])
+}
+
+model Comic {
+  id                     String   @id @default(cuid())
+  seriesId               String
+  issueNumber            String
+  title                  String
+  description            String?
+  releaseDate            DateTime
+  coverImage             String?
+  pageCount              Int?
+  estimatedReadingTime   Int?
+  marvelUnlimitedUrl     String?
+  writer                 String?
+  artist                 String?
+  colorist               String?
+  letterer               String?
+  editor                 String?
+  storyArc               String?
+  eventId                String?
+  eraId                  String
+  readingOrderPosition   Int
+  isRequired             Boolean  @default(true)
+  isCanon                Boolean  @default(true)
+  isAlternateUniverse    Boolean  @default(false)
+  difficulty             String?
+  tags                   String?
+  collectedIn            String?
+  notes                  String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  series       Series              @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  event        Event?              @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  era          Era                 @relation(fields: [eraId], references: [id], onDelete: Cascade)
+  characters   ComicCharacter[]
+  teams        ComicTeam[]
+  readingProgress UserReadingProgress[]
+
+  @@unique([seriesId, issueNumber])
+  @@index([seriesId])
+  @@index([eventId])
+  @@index([eraId])
+  @@index([readingOrderPosition])
+}
+
+model ComicCharacter {
+  id          String    @id @default(cuid())
+  comicId     String
+  characterId String
+  createdAt   DateTime  @default(now())
+
+  comic     Comic     @relation(fields: [comicId], references: [id], onDelete: Cascade)
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([comicId, characterId])
+  @@index([comicId])
+  @@index([characterId])
+}
+
+model ComicTeam {
+  id          String   @id @default(cuid())
+  comicId     String
+  teamId      String
+  createdAt   DateTime @default(now())
+
+  comic Comic @relation(fields: [comicId], references: [id], onDelete: Cascade)
+  team  Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([comicId, teamId])
+  @@index([comicId])
+  @@index([teamId])
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  readingProgress UserReadingProgress[]
+  readingLists    ReadingList[]
+  userRatings     UserRating[]
+  userNotes       UserNote[]
+  userAchievements UserAchievement[]
+  favorites       UserFavorite[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model UserReadingProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  comicId     String
+  status      String    @default("not_started")
+  startedAt   DateTime?
+  completedAt DateTime?
+  pagesRead   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comic Comic @relation(fields: [comicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, comicId])
+  @@index([userId])
+  @@index([comicId])
+}
+
+model UserFavorite {
+  id        String   @id @default(cuid())
+  userId    String
+  comicId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comic Comic @relation(fields: [comicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, comicId])
+  @@index([userId])
+  @@index([comicId])
+}
+
+model UserNote {
+  id        String   @id @default(cuid())
+  userId    String
+  comicId   String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comic Comic @relation(fields: [comicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, comicId])
+  @@index([userId])
+  @@index([comicId])
+}
+
+model UserRating {
+  id        String   @id @default(cuid())
+  userId    String
+  comicId   String
+  rating    Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comic Comic @relation(fields: [comicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, comicId])
+  @@index([userId])
+  @@index([comicId])
+}
+
+model ReadingList {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  isPublic    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user   User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items  ReadingListItem[]
+}
+
+model ReadingListItem {
+  id          String   @id @default(cuid())
+  readingListId String
+  comicId     String
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  readingList ReadingList @relation(fields: [readingListId], references: [id], onDelete: Cascade)
+  comic       Comic       @relation(fields: [comicId], references: [id], onDelete: Cascade)
+
+  @@unique([readingListId, comicId])
+  @@index([readingListId])
+  @@index([comicId])
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String
+  icon        String?
+  requirement String
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userAchievements UserAchievement[]
+}
+
+model UserAchievement {
+  id           String    @id @default(cuid())
+  userId       String
+  achievementId String
+  unlockedAt   DateTime  @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@index([userId])
+  @@index([achievementId])
+}

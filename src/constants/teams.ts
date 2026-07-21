@@ -1,0 +1,27 @@
+export const TEAMS = [
+  { id: "x-men", name: "X-Men", slug: "x-men", description: "The original team of mutant heroes founded by Professor X." },
+  { id: "new-mutants", name: "New Mutants", slug: "new-mutants", description: "The next generation of mutant heroes trained by Professor X." },
+  { id: "x-force", name: "X-Force", slug: "x-force", description: "The black ops mutant team led by Cable." },
+  { id: "x-factor", name: "X-Factor", slug: "x-factor", description: "The original X-Men as mutant hunters, later a government team." },
+  { id: "excalibur", name: "Excalibur", slug: "excalibur", description: "The British-based mutant team." },
+  { id: "brotherhood", name: "Brotherhood of Mutants", slug: "brotherhood", description: "Magneto's team of mutant villains." },
+  { id: "marauders", name: "Marauders", slug: "marauders", description: "Mister Sinister's team of mutant killers." },
+  { id: "x-club", name: "X-Club", slug: "x-club", description: "The science team of the X-Men." },
+  { id: "generation-x", name: "Generation X", slug: "generation-x", description: "The new class of students at the Massachusetts Academy." },
+  { id: "x-statix", name: "X-Statix", slug: "x-statix", description: "The celebrity mutant team." },
+  { id: "alpha-flight", name: "Alpha Flight", slug: "alpha-flight", description: "Canada's premier superhero team." },
+  { id: "avengers", name: "Avengers", slug: "avengers", description: "Earth's Mightiest Heroes." },
+  { id: "fantastic-four", name: "Fantastic Four", slug: "fantastic-four", description: "Marvel's First Family." },
+  { id: "sentinels", name: "Sentinels", slug: "sentinels", description: "Mutant-hunting robots." },
+  { id: "phalanx", name: "Phalanx", slug: "phalanx", description: "The techno-organic alien race." },
+  { id: "acolyte", name: "Acolytes", slug: "acolyte", description: "Magneto's followers." },
+  { id: "xin-kingdom", name: "X-Infernus", slug: "xin-kingdom", description: "The team during the Inferno event." },
+  { id: "krakoan", name: "Krakoa", slug: "krakoan", description: "The mutant nation of Krakoa." },
+  { id: "hellions", name: "Hellions", slug: "hellions", description: "The junior team of Krakoa." },
+  { id: "marauders-2019", name: "Marauders", slug: "marauders-2019", description: "The rescue team of Krakoa." },
+  { id: "x-men-gold-team", name: "X-Men Gold", slug: "x-men-gold-team", description: "Cyclops' team of X-Men." },
+  { id: "x-men-blue-team", name: "X-Men Blue", slug: "x-men-blue-team", description: "Magneto's team of X-Men." },
+  { id: "x-men-red-team", name: "X-Men Red", slug: "x-men-red-team", description: "Jean Grey's cosmic team of X-Men." },
+] as const;
+
+export type Team = (typeof TEAMS)[number];
